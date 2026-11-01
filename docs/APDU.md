@@ -116,7 +116,7 @@ a participants block; versus-only fields must then be absent.
 *At least one side designation (a name or a player list) is required.
 The result flag (0x0D) is mandatory for a versus game, the score is optional:
 a payload without a flag is refused (parsing failure). Clients deduce the flag
-from the score when nothing else was declared (a tie is a draw).
+from the score when nothing else was declared (a tie, or no score, is a draw).
 
 Score block: repeated `0x01` fields, each 8 bytes = side 1 points (i32 BE) +
 side 2 points (i32 BE). One period for single-score sports, several for
