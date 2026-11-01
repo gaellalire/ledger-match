@@ -378,6 +378,10 @@ pub fn parse(data: &[u8]) -> Result<MatchResult, AppSW> {
             {
                 return Err(AppSW::ParsingFail);
             }
+            // The result flag is mandatory: signing a score without a result is refused.
+            if result.flag.is_none() {
+                return Err(AppSW::ParsingFail);
+            }
             if !result.flag_matches_score() {
                 return Err(AppSW::ParsingFail);
             }

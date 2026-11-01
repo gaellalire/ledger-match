@@ -17,11 +17,11 @@ Versus JSON shape:
   "side1_players": ["Alice", "Bob"],      // optional
   "side2_players": ["Grace", "Heidi"],    // optional
   "forfeit": "side1",                     // optional: "side1", "side2", "both"
-  "winner": "side1"                       // optional: "side1", "side2", "draw"
+  "winner": "side1"                       // required unless "forfeit" is set: "side1", "side2", "draw"
 }
 
 "forfeit" and "winner" share one field (tag 0x0D); "forfeit" takes precedence.
-The winner (or a draw) is otherwise deduced on-device from the score; an
+One of them is required for a versus game (the score alone is not enough). An
 explicit "winner" must be compatible with the score and settles tied scores.
 See docs/APDU.md for the deduction rules.
 

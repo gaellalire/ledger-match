@@ -34,6 +34,17 @@ const HOME_GLYPH: NbglGlyph =
 /// truncated with an ellipsis (all names are still covered by the signature).
 const MAX_LIST_DISPLAY: usize = 96;
 
+/// Characters of a players page, estimated from what NBGL shows for one
+/// value in a review: NB_MAX_LINES_IN_REVIEW lines (10 Stax, 9 Flex, 3 Nano)
+/// of roughly 16 (Nano) to 18-20 (Stax/Flex) characters once words are
+/// wrapped. A longer value is cut by the device with "...", so keep it below.
+#[cfg(target_os = "stax")]
+const MAX_PLAYERS_PAGE_LEN: usize = 150;
+#[cfg(target_os = "flex")]
+const MAX_PLAYERS_PAGE_LEN: usize = 130;
+#[cfg(any(target_os = "nanosplus", target_os = "nanox"))]
+const MAX_PLAYERS_PAGE_LEN: usize = 36;
+
 /// Application home screen.
 pub fn ui_menu_main(_: &mut Comm) -> NbglHomeAndSettings {
     NbglHomeAndSettings::new()
@@ -68,6 +79,36 @@ fn join_truncated(names: &[String], max: usize) -> String {
         s.push_str("...");
     }
     s
+}
+
+/// Group names into pages whose joined text stays within `max` bytes (a name
+/// longer than `max` gets a page of its own).
+fn paginate_names(names: &[String], max: usize) -> Vec<String> {
+    let mut pages: Vec<String> = Vec::new();
+    for name in names {
+        let name = ascii_fold(name);
+        match pages.last_mut() {
+            Some(page) if page.len() + 2 + name.len() <= max => {
+                page.push_str(", ");
+                page.push_str(&name);
+            }
+            _ => pages.push(name),
+        }
+    }
+    pages
+}
+
+/// Field labels "<title> i/n" for n pages (just "<title>" for a single page).
+fn page_labels(title: &str, count: usize) -> Vec<String> {
+    (0..count)
+        .map(|i| {
+            if count > 1 {
+                format!("{} {}/{}", title, i + 1, count)
+            } else {
+                String::from(title)
+            }
+        })
+        .collect()
 }
 
 fn push_opt<'a>(fields: &mut Vec<Field<'a>>, name: &'a str, value: &'a str) {
@@ -129,6 +170,11 @@ pub fn ui_display_match(comm: &mut Comm, m: &MatchResult) -> Result<bool, AppSW>
         }
     }
 
+    let side1_pages = paginate_names(&m.side1_players, MAX_PLAYERS_PAGE_LEN);
+    let side2_pages = paginate_names(&m.side2_players, MAX_PLAYERS_PAGE_LEN);
+    let side1_labels = page_labels("Side 1 players", side1_pages.len());
+    let side2_labels = page_labels("Side 2 players", side2_pages.len());
+
     let mut fields: Vec<Field> = Vec::new();
     push_opt(&mut fields, "Activity", activity.as_str());
     fields.push(Field {
@@ -152,8 +198,12 @@ pub fn ui_display_match(comm: &mut Comm, m: &MatchResult) -> Result<bool, AppSW>
         push_opt(&mut fields, "Score", score.as_str());
         push_opt(&mut fields, "Result", result_line.as_str());
         push_opt(&mut fields, "Referees", referees.as_str());
-        push_opt(&mut fields, "Side 1 players", side1_players.as_str());
-        push_opt(&mut fields, "Side 2 players", side2_players.as_str());
+        for (label, page) in side1_labels.iter().zip(side1_pages.iter()) {
+            push_opt(&mut fields, label.as_str(), page.as_str());
+        }
+        for (label, page) in side2_labels.iter().zip(side2_pages.iter()) {
+            push_opt(&mut fields, label.as_str(), page.as_str());
+        }
     }
 
     let review: NbglReview = NbglReview::new()

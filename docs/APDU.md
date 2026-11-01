@@ -111,9 +111,12 @@ a participants block; versus-only fields must then be absent.
 | 0x09 | referees       | name-list block   | no       |
 | 0x0A | side 1 players | name-list block   | no       |
 | 0x0B | side 2 players | name-list block   | no       |
-| 0x0D | result flag    | 1 byte, see below | no       |
+| 0x0D | result flag    | 1 byte, see below | yes      |
 
 *At least one side designation (a name or a player list) is required.
+The result flag (0x0D) is mandatory for a versus game, the score is optional:
+a payload without a flag is refused (parsing failure). Clients deduce the flag
+from the score when nothing else was declared (a tie is a draw).
 
 Score block: repeated `0x01` fields, each 8 bytes = side 1 points (i32 BE) +
 side 2 points (i32 BE). One period for single-score sports, several for
@@ -178,8 +181,10 @@ activity).
 | Score periods                                            | 16     |
 | Chunks (incl. path)                                      | 16     |
 
-Long player/referee lists are truncated on the review display but are still
-fully covered by the signature.
+Long referee lists are truncated on the review display but are still fully
+covered by the signature. Player lists are shown in full: names are grouped
+into pages fitting one review value on the device (`Side 1 players 2/5`); this is display only,
+the payload is unchanged.
 
 ### Example (versus)
 
